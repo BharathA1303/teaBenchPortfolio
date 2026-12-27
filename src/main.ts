@@ -2,10 +2,10 @@ import Lenis from 'lenis';
 import { $, RM, clamp, seg, smooth } from './util';
 import { initForm } from './form';
 import { initSections } from './sections';
-import { Brew, Film } from './film';
-import { Frames } from './frames';
-import type { Format } from './gl/stall';
-import type { createOutlet } from './gl/outlet';
+import { Film } from './film';
+import { Pack } from './pack';
+import { OutletView, type Format } from './outlet';
+import { FormScene } from './formscene';
 
 const root = document.documentElement, nav = $('nav'), under = $('under'), behind = $('behind'), outlet = $('outlet'), stallStage = $('stallStage'), flank = $('flank'), plan = $('plan'), dock = $('dock'), enquire = $('enquire'), canvas = $<HTMLCanvasElement>('gl');
 const steps = [...document.querySelectorAll<HTMLElement>('.step')], small = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 900;
@@ -23,43 +23,45 @@ burger.addEventListener('click', () => menu(!nav.classList.contains('open')));
 addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { menu(false); burger.focus(); } });
 
 /* ---------- film, menu, form ---------- */
-const frames = new Frames(small ? '/film/story-m.mp4' : '/film/story.mp4', small ? 1280 : 1600, small ? 720 : 900);
-const film = new Film(RM ? null : frames, small), brew = new Brew(frames);
-const form = initForm(n => { brew.target = n; });
+const film = new Film(small), yours = new FormScene();
+const form = initForm((n, l) => yours.answer(n, l));
 $('quick').addEventListener('click', e => { const b = (e.target as HTMLElement).closest('button'); if (b) { form.set('region', b.textContent!); goTo('enquire'); setTimeout(() => $('name').focus({ preventScroll: true }), RM ? 0 : 1800); } });
 
 /* ---------- the outlet, in 3D ---------- */
-let scene: Awaited<ReturnType<typeof createOutlet>> | null = null, W = 0, H = 0, asked = false, format: Format = 'takeaway', mx = 0;
-const lockQ = new URLSearchParams(location.search).get('dpr'); let pr = lockQ ? +lockQ : Math.min(devicePixelRatio || 1, 1.75);
-function loadOutlet() {
-  if (asked) return; asked = true;
-  import('./gl/outlet').then(m => m.createOutlet(canvas)).then(s => { scene = s; s.stall.setFormat(format); s.resize(W, H, pr); fitOutlet(); }).catch(err => { console.warn('[outlet]', err); root.classList.add('nogl'); });
-}
-new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); loadOutlet(); } }, { rootMargin: '220% 0px' }).observe(outlet);
-// normally fetched while the visitor is still on the first screen, well before it is needed
-addEventListener('load', () => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(loadOutlet, { timeout: 3000 }) : loadOutlet()), 2500));
+let shop: Pack | null = null, W = 0, H = 0, mx = 0, aside = 0, room: [number, number] = [0, 0]; const view = new OutletView(canvas), pr = Math.min(devicePixelRatio || 1, 1.75);
+const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { near.disconnect(); shop = new Pack(`/film/outlet${small && innerWidth < 560 ? '-m' : ''}.v2.bin`, 20); } }, { rootMargin: '250% 0px' }); near.observe(outlet);
+// nothing else is fetched until the first screen is up
+const begin = () => { if (!RM) film.begin(); }; if (document.readyState === 'complete') begin(); else addEventListener('load', begin);
 const NAMES: Record<Format, string> = { kiosk: 'Kiosk', takeaway: 'Take Away', dinein: 'Dine-in' };
-plan.querySelector('.formats')!.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-f]'); if (!b) return; format = b.dataset.f as Format; scene?.stall.setFormat(format); plan.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('planCta').textContent = `Enquire about ${NAMES[format]}`; form.set('format', NAMES[format]); });
+plan.querySelector('.formats')!.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-f]'); if (!b) return; const format = (view.format = b.dataset.f as Format); plan.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('planCta').textContent = `Enquire about ${NAMES[format]}`; form.set('format', NAMES[format]); });
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mx = e.clientX / innerWidth * 2 - 1; }, { passive: true });
 
 function resize() {
   // phones fire this whenever the address bar slides away; only a real change of size needs new canvases
-  const w = root.clientWidth, h = canvas.clientHeight; if (w !== W || h !== H) { W = w; H = h; film.resize(); brew.resize(); scene?.resize(W, H, pr); } fitOutlet();
+  const w = root.clientWidth, h = canvas.clientHeight; if (w !== W || h !== H) { W = w; H = h; film.resize(); canvas.width = Math.round(W * pr); canvas.height = Math.round(H * pr); view.clear(); } fitOutlet();
 }
 /** The controls sit above the visible bottom edge, and the outlet gets the room between them and the text. */
 function fitOutlet() {
-  stallStage.style.setProperty('--safe', `${Math.max(0, H - innerHeight)}px`); if (!scene || W / H >= 0.9) return;
+  stallStage.style.setProperty('--safe', `${Math.max(0, H - innerHeight)}px`); if (W / H >= 0.9) { room = [H * 0.16, H * 0.87]; return; }
   const word = behind.querySelector('span')!, text = Math.max(word.offsetTop + word.offsetHeight * 1.12, ...steps.map(s => s.offsetTop + s.offsetHeight)) + 10, low = plan.offsetTop - 14;
-  scene.stall.free = [Math.min(text, low - Math.min(W * 0.56, innerHeight * 0.34)), low];
+  room = [Math.min(text, low - Math.min(W * 0.56, innerHeight * 0.34)), low];
 }
 document.fonts.ready.then(fitOutlet);
 addEventListener('resize', resize);
 
 /* ---------- frame ---------- */
-let last = performance.now(), lastY = scrollY, slow = 0, count = 0; const pages = [...document.querySelectorAll<HTMLElement>('.menu,.partner,.owners,.enquire,.faq,footer')];
-const blurOut = (el: HTMLElement, o: number) => { el.style.opacity = String(o); el.style.filter = o > 0.995 || o <= 0 ? '' : `blur(${(1 - o) * 9}px)`; };
+let last = performance.now(), lastY = -1; const pages = [...document.querySelectorAll<HTMLElement>('.menu,.partner,.owners,.enquire,.faq,footer')];
+const blurOut = (el: HTMLElement, o: number) => { el.style.opacity = String(o); if (!small) el.style.filter = o > 0.995 || o <= 0 ? '' : `blur(${(1 - o) * 9}px)`; };
+let rest = 0;
+function bars(or: DOMRect, er: DOMRect) {
+  const y = scrollY; let cur: HTMLElement | null = null; pages.forEach(s => { const r = s.getBoundingClientRect(); if (r.top <= 38 && r.bottom > 38) cur = s; });
+  const open = nav.classList.contains('open'), low = pages.find(s => { const r = s.getBoundingClientRect(); return r.top < H - 44 && r.bottom > H - 44; });
+  nav.classList.toggle('light', !!cur && 'nav' in (cur as HTMLElement).dataset); nav.classList.toggle('solid', !!cur && !open); if (cur) nav.style.setProperty('--navbg', getComputedStyle(cur).backgroundColor);
+  if (or.bottom > 70) nav.classList.remove('away'); else if (y > lastY + 0.5) nav.classList.add('away'); else if (y < lastY - 0.5) nav.classList.remove('away'); lastY = y;
+  dock.classList.toggle('light', !!low && 'nav' in low.dataset); dock.classList.toggle('on', y > H * 0.5 && !(er.top < H * 0.75 && er.bottom > H * 0.4) && !open);
+}
 function tick(now: number) {
-  requestAnimationFrame(tick); const raw = now - last, dt = clamp(raw / 1000, 0, 0.1); last = now; lenis?.raf(now); film.tick(dt); brew.tick(dt);
+  requestAnimationFrame(tick); const dt = clamp((now - last) / 1000, 0, 0.1); last = now; lenis?.raf(now); film.tick(dt);
   const sr = stallStage.getBoundingClientRect(), or = outlet.getBoundingClientRect(), er = enquire.getBoundingClientRect(), past = or.top < H && or.bottom > 0;
   const op = clamp(-or.top / (or.height - H)), build = seg(op, 0.04, 0.70);
   under.style.visibility = past ? '' : 'hidden';
@@ -69,15 +71,11 @@ function tick(now: number) {
     const pl = smooth(seg(op, 0.72, 0.80)), bw = smooth(seg(op, 0.66, 0.80)); plan.style.opacity = String(pl); plan.classList.toggle('on', pl > 0.5); behind.style.opacity = String(bw); behind.style.transform = `translateY(${sr.top + (1 - bw) * H * 0.4}px)`;
   }
   // nav: always there over the film, tucks away while reading down the page
-  const y = scrollY; let cur: HTMLElement | null = null; pages.forEach(s => { const r = s.getBoundingClientRect(); if (r.top <= 38 && r.bottom > 38) cur = s; });
-  const open = nav.classList.contains('open'), low = pages.find(s => { const r = s.getBoundingClientRect(); return r.top < H - 44 && r.bottom > H - 44; });
-  nav.classList.toggle('light', !!cur && 'nav' in (cur as HTMLElement).dataset); nav.classList.toggle('solid', !!cur && !open); if (cur) nav.style.setProperty('--navbg', getComputedStyle(cur).backgroundColor);
-  if (or.bottom > 70) nav.classList.remove('away'); else if (y > lastY + 0.5) nav.classList.add('away'); else if (y < lastY - 0.5) nav.classList.remove('away'); lastY = y;
-  dock.classList.toggle('light', !!low && 'nav' in low.dataset); dock.classList.toggle('on', y > H * 0.5 && !(er.top < H * 0.75 && er.bottom > H * 0.4) && !open);
+  if (scrollY !== lastY || ++rest % 12 === 0) bars(or, er);
 
-  canvas.style.visibility = past && scene ? '' : 'hidden'; if (!past || !scene) return;
-  scene.draw(sr, build, seg(op, 0.7, 1), now, dt, mx, op < 0.13 || op > 0.68 ? 0 : op > 0.335 && op < 0.51 ? -0.15 : 0.15);
-  if (!lockQ && raw < 400) { slow += raw; if (++count === 45) { if (slow / 45 > 27 && pr > 0.7) { pr = Math.max(0.7, pr * 0.82); scene.resize(W, H, pr); } slow = count = 0; } }
+  canvas.style.visibility = past && shop ? '' : 'hidden'; if (!past || !shop) return;
+  const to = W / H < 0.9 || op < 0.13 || op > 0.68 ? 0 : op > 0.335 && op < 0.51 ? -0.15 : 0.15; aside += (to - aside) * (RM ? 1 : Math.min(1, dt * 4)); if (Math.abs(to - aside) < 0.0005) aside = to;
+  view.step(dt, build, clamp(seg(op, 0.7, 1) + (build === 1 ? mx * 0.3 : 0))); view.draw(shop, W, W / 2 + aside * W, sr.top + room[0], sr.top + room[1]);
 }
 
 /* ---------- small moments in the page sections ---------- */

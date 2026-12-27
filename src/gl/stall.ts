@@ -101,14 +101,14 @@ export class Stall {
     if (moving || this.lastBuild < 0) gl.shadowMap.needsUpdate = true; this.lastBuild = build; void clamp;
   }
   /** Upright screens: fill the space the page leaves free (px from the top of the stage), whatever the phone's shape. */
-  free: [number, number] | null = null; private at: [number, number] | null = null; private half: V3 | null = null; private v = new THREE.Vector3();
+  free: [number, number] | null = null; fill = 0.93; private at: [number, number] | null = null; private half: V3 | null = null; private v = new THREE.Vector3();
   private frame(w: number, h: number, k: number, grow: number) {
     const cam = this.cam, want: V3 = { kiosk: [1.4, 0.95, 1.4], takeaway: [1.95, 1.36, 1.66], dinein: [2.66, 1.6, 2.04] }[this.format] as V3, right = this.format === 'kiosk' ? 2.45 : want[0], f = this.free ?? [h * 0.3, h * 0.75];
     if (!this.half || !this.at || RM) { this.half = [right, want[1], want[2]]; this.at = [...f]; } else { [right, want[1], want[2]].forEach((x, i) => (this.half![i] += (x - this.half![i]) * k)); this.at[0] += (f[0] - this.at[0]) * k; this.at[1] += (f[1] - this.at[1]) * k; }
     const [x1, z, awn] = this.half, x0 = -Math.min(x1, want[0]); cam.clearViewOffset(); cam.updateMatrixWorld();
     let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
     for (const [x, y, d] of [[x0, -0.12, -z], [x1, -0.12, -z], [x0, -0.12, z], [x1, -0.12, z], [x0, 2.84, -z], [x1, 2.62, -z], [x0, 2.84, z * 0.78], [x1, 2.84, z * 0.78], [x0, 1.75, awn], [x1, 1.75, awn]]) { this.v.set(x, y, d).project(cam); const X = (this.v.x + 1) / 2 * w, Y = (1 - this.v.y) / 2 * h; l = Math.min(l, X); r = Math.max(r, X); t = Math.min(t, Y); b = Math.max(b, Y); }
-    const s = Math.min(w * 0.93 / (r - l), (this.at[1] - this.at[0]) / (b - t)) * grow; cam.setViewOffset(w, h, (l + r) / 2 - w / 2 / s, (t + b) / 2 - (this.at[0] + this.at[1]) / 2 / s, w / s, h / s);
+    const s = Math.min(w * this.fill / (r - l), (this.at[1] - this.at[0]) / (b - t)) * grow; cam.setViewOffset(w, h, (l + r) / 2 - w / 2 / s, (t + b) / 2 - (this.at[0] + this.at[1]) / 2 / s, w / s, h / s);
   }
   private dist = 17; private sx = 0;
 }
