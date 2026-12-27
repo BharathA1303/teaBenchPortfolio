@@ -1,6 +1,7 @@
 import Lenis from 'lenis';
 import { $, RM, clamp, seg, smooth } from './util';
 import { initForm } from './form';
+import { initSections } from './sections';
 import { Brew, Film } from './film';
 import { Frames } from './frames';
 import type { Format } from './gl/stall';
@@ -32,7 +33,7 @@ let scene: Awaited<ReturnType<typeof createOutlet>> | null = null, W = 0, H = 0,
 const lockQ = new URLSearchParams(location.search).get('dpr'); let pr = lockQ ? +lockQ : Math.min(devicePixelRatio || 1, 1.75);
 function loadOutlet() {
   if (asked) return; asked = true;
-  import('./gl/outlet').then(m => m.createOutlet(canvas)).then(s => { scene = s; s.stall.setFormat(format); s.resize(W, H, pr); }).catch(err => { console.warn('[outlet]', err); root.classList.add('nogl'); });
+  import('./gl/outlet').then(m => m.createOutlet(canvas)).then(s => { scene = s; s.stall.setFormat(format); s.resize(W, H, pr); fitOutlet(); }).catch(err => { console.warn('[outlet]', err); root.classList.add('nogl'); });
 }
 new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); loadOutlet(); } }, { rootMargin: '220% 0px' }).observe(outlet);
 // normally fetched while the visitor is still on the first screen, well before it is needed
@@ -41,7 +42,17 @@ const NAMES: Record<Format, string> = { kiosk: 'Kiosk', takeaway: 'Take Away', d
 plan.querySelector('.formats')!.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-f]'); if (!b) return; format = b.dataset.f as Format; scene?.stall.setFormat(format); plan.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('planCta').textContent = `Enquire about ${NAMES[format]}`; form.set('format', NAMES[format]); });
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mx = e.clientX / innerWidth * 2 - 1; }, { passive: true });
 
-function resize() { W = root.clientWidth; H = canvas.clientHeight; film.resize(); brew.resize(); scene?.resize(W, H, pr); }
+function resize() {
+  // phones fire this whenever the address bar slides away; only a real change of size needs new canvases
+  const w = root.clientWidth, h = canvas.clientHeight; if (w !== W || h !== H) { W = w; H = h; film.resize(); brew.resize(); scene?.resize(W, H, pr); } fitOutlet();
+}
+/** The controls sit above the visible bottom edge, and the outlet gets the room between them and the text. */
+function fitOutlet() {
+  stallStage.style.setProperty('--safe', `${Math.max(0, H - innerHeight)}px`); if (!scene || W / H >= 0.9) return;
+  const word = behind.querySelector('span')!, text = Math.max(word.offsetTop + word.offsetHeight * 1.12, ...steps.map(s => s.offsetTop + s.offsetHeight)) + 10, low = plan.offsetTop - 14;
+  scene.stall.free = [Math.min(text, low - Math.min(W * 0.56, innerHeight * 0.34)), low];
+}
+document.fonts.ready.then(fitOutlet);
 addEventListener('resize', resize);
 
 /* ---------- frame ---------- */
@@ -71,9 +82,10 @@ function tick(now: number) {
 
 /* ---------- small moments in the page sections ---------- */
 const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); const t = e.target as HTMLElement;
-  if (t.matches('.board')) t.style.setProperty('--dots', '1');
-  else { const n = +t.dataset.n!, end = t.textContent!, s = performance.now(); const step = (now: number) => { const k = clamp((now - s) / 1400); t.textContent = k < 1 ? Math.round(n * (1 - Math.pow(1 - k, 4))).toLocaleString('en-IN') + '+' : end; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); } }), { threshold: 0.35 });
-if (!RM) { const b = document.querySelector<HTMLElement>('.board')!; b.style.setProperty('--dots', '0'); io.observe(b); document.querySelectorAll('[data-n]').forEach(x => io.observe(x)); }
+  { const n = +t.dataset.n!, end = t.textContent!, s = performance.now(); const step = (now: number) => { const k = clamp((now - s) / 1400); t.textContent = k < 1 ? Math.round(n * (1 - Math.pow(1 - k, 4))).toLocaleString('en-IN') + '+' : end; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); } }), { threshold: 0.35 });
+if (!RM) { document.querySelectorAll('[data-n]').forEach(x => io.observe(x)); }
+
+initSections();
 
 resize();
 requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('go')));

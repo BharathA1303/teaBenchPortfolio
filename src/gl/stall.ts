@@ -45,7 +45,7 @@ export class Stall {
     const sip = canvasTex(1024, 640, g => {
       g.fillStyle = '#fbae12'; g.fillRect(0, 0, 1024, 640); g.strokeStyle = '#1b262e'; g.fillStyle = '#fff'; g.beginPath(); g.arc(512, 320, 218, 0, 7); g.fill();
       for (let i = 0; i < 26; i++) { g.globalAlpha = 0.75; g.lineWidth = 3 + (i * 7 % 11); g.beginPath(); g.ellipse(512 + Math.sin(i) * 7, 320 + Math.cos(i * 2) * 7, 226 + (i % 7) * 4, 222 + (i % 5) * 5, i * 0.7, 0.3, 5.7 + (i % 3) * 0.2); g.stroke(); }
-      g.globalAlpha = 1; g.fillStyle = '#1b262e'; g.textAlign = 'center'; g.font = '400 92px "Rammetto One"'; g.fillText('A', 512, 232); g.font = '400 80px "Rammetto One"'; g.fillText('Healthy', 512, 340); g.fillText('Sip!', 512, 440);
+      g.globalAlpha = 1; g.fillStyle = '#1b262e'; g.textAlign = 'center'; g.font = '800 96px "Plus Jakarta Sans Variable"'; g.fillText('A', 512, 232); g.font = '800 90px "Plus Jakarta Sans Variable"'; g.fillText('Healthy', 512, 340); g.fillText('Sip!', 512, 440);
       g.fillStyle = '#4f9a34'; for (let i = 0; i < 34; i++) { const x = 760 + (i * 97 % 250), y = 20 + (i * 61 % 270) * (1 - (1010 - x) / 420); g.save(); g.translate(x, y); g.rotate(i); g.beginPath(); g.ellipse(0, 0, 13, 5, 0, 0, 7); g.fill(); g.restore(); }
     });
     add([-1.6, 1.5, 0.6], [0, 0.7, -0.15], 0.44, { kiosk: null, takeaway: { p: [-1.80, 1.62, -0.42], s: [1, 1, 1] }, dinein: { p: [1.40, 1.68, -1.32], s: [1, 1, 1] } }, (() => { const g = new THREE.Group(); const f = face(1.44, 0.9, sip, 0.12); f.position.z = 0.03; g.add(box(1.5, 0.96, 0.04, dark), f); this.sip = g; return g; })());
@@ -96,8 +96,19 @@ export class Stall {
     this.dist += (d - this.dist) * (RM ? 1 : Math.min(1, dt * 5));
     this.cam.position.set(Math.sin(yaw) * this.dist, 1.2 + this.dist * lerp(0.30, 0.20, build), Math.cos(yaw) * this.dist); this.cam.lookAt(0, lerp(1.45, 1.22, build), 0);
     // the outlet steps aside for whichever caption is showing
-    this.sx += ((this.portrait ? 0 : aside) - this.sx) * (RM ? 1 : Math.min(1, dt * 4)); this.cam.setViewOffset(w, h, -this.sx * w, (this.portrait ? -0.05 : -0.045) * h, w, h);
+    this.sx += ((this.portrait ? 0 : aside) - this.sx) * (RM ? 1 : Math.min(1, dt * 4)); this.cam.setViewOffset(w, h, -this.sx * w, -0.045 * h, w, h);
+    if (this.portrait) this.frame(w, h, k, lerp(0.86, 1, eio(build)));
     if (moving || this.lastBuild < 0) gl.shadowMap.needsUpdate = true; this.lastBuild = build; void clamp;
+  }
+  /** Upright screens: fill the space the page leaves free (px from the top of the stage), whatever the phone's shape. */
+  free: [number, number] | null = null; private at: [number, number] | null = null; private half: V3 | null = null; private v = new THREE.Vector3();
+  private frame(w: number, h: number, k: number, grow: number) {
+    const cam = this.cam, want: V3 = { kiosk: [1.4, 0.95, 1.4], takeaway: [1.95, 1.36, 1.66], dinein: [2.66, 1.6, 2.04] }[this.format] as V3, right = this.format === 'kiosk' ? 2.45 : want[0], f = this.free ?? [h * 0.3, h * 0.75];
+    if (!this.half || !this.at || RM) { this.half = [right, want[1], want[2]]; this.at = [...f]; } else { [right, want[1], want[2]].forEach((x, i) => (this.half![i] += (x - this.half![i]) * k)); this.at[0] += (f[0] - this.at[0]) * k; this.at[1] += (f[1] - this.at[1]) * k; }
+    const [x1, z, awn] = this.half, x0 = -Math.min(x1, want[0]); cam.clearViewOffset(); cam.updateMatrixWorld();
+    let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
+    for (const [x, y, d] of [[x0, -0.12, -z], [x1, -0.12, -z], [x0, -0.12, z], [x1, -0.12, z], [x0, 2.84, -z], [x1, 2.62, -z], [x0, 2.84, z * 0.78], [x1, 2.84, z * 0.78], [x0, 1.75, awn], [x1, 1.75, awn]]) { this.v.set(x, y, d).project(cam); const X = (this.v.x + 1) / 2 * w, Y = (1 - this.v.y) / 2 * h; l = Math.min(l, X); r = Math.max(r, X); t = Math.min(t, Y); b = Math.max(b, Y); }
+    const s = Math.min(w * 0.93 / (r - l), (this.at[1] - this.at[0]) / (b - t)) * grow; cam.setViewOffset(w, h, (l + r) / 2 - w / 2 / s, (t + b) / 2 - (this.at[0] + this.at[1]) / 2 / s, w / s, h / s);
   }
   private dist = 17; private sx = 0;
 }
