@@ -69,7 +69,10 @@ main,footer{position:relative;z-index:3}
 /* 3 outlet */
 .outlet{position:relative;height:440vh}#stallStage{pointer-events:none}
 .flank{position:absolute;left:0;right:0;top:0;height:100vh;font-size:calc(128*var(--u))}.flank span{position:absolute;top:calc(50% - .5em)}.flank span:first-child{left:var(--pad);color:#F2A900}.flank span:last-child{right:var(--pad)}
-.behind{position:absolute;left:0;right:0;top:0;height:100vh;padding-top:max(98px,13vh);text-align:center;font-family:var(--disp);font-weight:800;opacity:0;line-height:.92;color:var(--slate);white-space:nowrap;font-size:min(15.6vw,31vh);letter-spacing:-.02em}.behind span{color:#F2A900}
+.behind{position:absolute;left:0;right:0;top:0;height:100vh;padding-top:max(98px,13vh);text-align:center;font-family:var(--disp);font-weight:800;opacity:0;line-height:.92;color:var(--slate);white-space:nowrap;font-size:min(15.6vw,31vh);letter-spacing:-.02em}.behind b{font-weight:inherit}.behind span{color:#F2A900}
+/* one word on each side of the outlet, whose width follows the height of the screen */
+@media (min-aspect-ratio:3/2) and (min-width:901px){.behind{padding:0;font-size:min(8.6vw,calc((50vw - 45vh - var(--pad))/4))}.behind b,.behind span{position:absolute;top:36vh;width:calc(50vw - 43vh - var(--pad))}.behind b{left:var(--pad)}.behind span{right:var(--pad)}}
+@media (max-aspect-ratio:3/2) and (min-width:901px){.behind{padding-top:80px;font-size:min(8vw,8vh)}}
 .step{position:absolute;left:var(--pad);bottom:12vh;width:min(400px,30vw);opacity:0}.step h3{font-size:clamp(28px,calc(46*var(--u)),56px);margin-bottom:14px}.step p{font-size:19px;color:var(--grey);font-weight:500}
 .step:nth-child(2){left:auto;right:var(--pad)}
 .plan{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(34px + var(--safe));display:flex;align-items:center;gap:32px;opacity:0;visibility:hidden}.plan.on{pointer-events:auto;visibility:visible}
