@@ -17,7 +17,6 @@
 <div id="under">
   <div class="behind" id="behind" aria-hidden="true">No <span>royalty</span></div>
 </div>
-<div id="film" aria-hidden="true"><canvas id="cf"></canvas></div>
 <canvas id="gl" aria-hidden="true"></canvas>
 
 <header class="nav" id="nav">
@@ -31,40 +30,30 @@
 </header>
 
 <main>
-  <!-- 1 the mill, then it comes apart -->
-  <section class="s1" id="home" aria-label="Tea Bench franchise opportunity">
+  <!-- 1 the opening: one pinned scene. The mill comes apart, the tea lands, the kettle pours, the sip; then 2 the menu rises over it -->
+  <section class="story" id="home" aria-label="Tea Bench franchise opportunity">
     <div class="stage">
-      <img class="media" id="still1" src="/film/hero.webp" alt="" fetchpriority="high"><video class="media" id="loop1" muted loop playsinline aria-hidden="true"></video><div class="wallfade" id="fd1"></div>
+      <img class="media" id="still1" src="/film/hero.webp" alt="" fetchpriority="high"><div class="wallfade" id="fd1"></div>
+      <img class="media" id="still2" src="/film/pour.webp" alt="" loading="lazy"><div class="wallfade" id="fd2"></div>
+      <canvas id="cf" aria-hidden="true"></canvas>
+      <canvas id="chips" aria-hidden="true"></canvas>
+      <div id="sipbox" aria-hidden="true"><img class="media" id="still3" src="/film/sip.webp" alt="" loading="lazy"><video class="media" id="loop3" muted playsinline preload="auto"></video><div class="wallfade" id="fd3"></div></div>
       <div id="word" aria-hidden="true"><b>tea</b><b>LICIOUS</b></div>
-    </div>
-    <div class="over"><div class="frame" id="f1">
+      <div class="act" id="act1"><div class="frame" id="f1">
       <p class="eyebrow rv">Franchise opportunity</p>
       <h1 class="rv"><span class="wd tea">TEA</span> <span class="wd bench">BENCH</span></h1>
       <p class="copy rv">Open a Kiosk, Take Away or Dine-in tea outlet. No royalty, with setup, training and raw material supplies from our team.</p>
       <div class="cta rv"><a class="pill big" href="#enquire">Enquire now</a><a class="circ" href="#learn" aria-label="Watch the tea being made"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a></div>
-      <div class="start rv"><p>Where would you open yours?</p><div class="chips" id="quick"><button>Tamil Nadu</button><button>Andhra Pradesh</button><button>Telangana</button><button>Karnataka</button><button>Kerala</button></div></div>
-    </div></div>
-  </section>
-
-  <!-- 2 the tea lands, the kettle pours -->
-  <section class="s2" id="learn" aria-label="Training">
-    <div class="stage">
-      <img class="media" id="still2" src="/film/pour.webp" alt="" loading="lazy"><div class="wallfade" id="fd2"></div>
-      <div class="frame" id="f2">
+      <div class="start rv"><p>Where would you open yours?</p><div class="chips" id="quick"><button>Tamil Nadu</button><button>Andhra Pradesh</button><button>Telangana</button><button>Karnataka</button><button>Kerala</button></div></div></div></div>
+      <div class="act" id="act2"><div class="frame" id="f2">
         <h2><span class="wd in">LEARN IT IN</span> <span class="wd days">7 days</span></h2>
         <svg class="arrow" viewBox="0 0 150 40" aria-hidden="true"><path d="M2 28C40 25 90 22 130 18"/><path class="hd" d="M118 6l20 12-17 13z"/></svg>
         <p class="copy">Bring 2 people. Our chef trains them, and anybody can learn the entire Tea Bench menu.</p>
         <div class="cta"><a class="pill big" href="#enquire">Enquire now</a><a class="circ" href="#sip" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a></div>
-      </div>
+      </div></div>
+      <div class="act"><div class="frame" id="f3"><p class="wd healthy" id="healthy">A HEALTHY</p><p class="wd sipw" id="sipw">SIP!</p></div></div>
     </div>
-  </section>
-
-  <!-- 3 the sip, then the tea rises into 4 the menu -->
-  <section class="s3" id="sip" aria-label="A healthy sip">
-    <div class="stage">
-      <div id="sipwrap"><img class="media" id="still3" src="/film/sip.webp" alt="" loading="lazy"><video class="media" id="loop3" muted loop playsinline aria-hidden="true"></video><div class="wallfade" id="fd3"></div>
-        <div class="frame" id="f3"><p class="wd healthy">A HEALTHY</p><p class="wd sipw">SIP!</p></div></div>
-    </div>
+    <i class="mark" id="learn"></i><i class="mark" id="sip"></i>
   </section>
 
   <!-- 4 the menu: six drinks on one bench, everything visible at once -->

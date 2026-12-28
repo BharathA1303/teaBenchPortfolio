@@ -11,10 +11,10 @@ const root = document.documentElement, nav = $('nav'), under = $('under'), behin
 const steps = [...document.querySelectorAll<HTMLElement>('.step')], small = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 900;
 
 /* ---------- scrolling ---------- */
-const lenis = RM || matchMedia('(pointer:coarse)').matches ? null : new Lenis({ duration: 1.25, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+const lenis = RM || matchMedia('(pointer:coarse)').matches ? null : new Lenis({ lerp: 0.085, wheelMultiplier: 1 });
 function goTo(id: string) {
   const el = $(id); if (!el) return; const y = el.getBoundingClientRect().top + scrollY;
-  if (lenis) lenis.scrollTo(y, { duration: 1.7 }); else scrollTo({ top: y, behavior: RM || Math.abs(y - scrollY) > innerHeight * 3 ? 'auto' : 'smooth' });
+  if (lenis) lenis.scrollTo(y, { duration: id === 'learn' || id === 'sip' ? 3 : 1.7, easing: t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2) }); else scrollTo({ top: y, behavior: RM || Math.abs(y - scrollY) > innerHeight * 3 ? 'auto' : 'smooth' });
 }
 document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); menu(false); goTo(a.hash.slice(1)); }));
 const burger = $('burger');
@@ -23,15 +23,13 @@ burger.addEventListener('click', () => menu(!nav.classList.contains('open')));
 addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { menu(false); burger.focus(); } });
 
 /* ---------- film, menu, form ---------- */
-const film = new Film(small), yours = new FormScene();
+const film = new Film(small, !!lenis), yours = new FormScene();
 const form = initForm((n, l) => yours.answer(n, l));
 $('quick').addEventListener('click', e => { const b = (e.target as HTMLElement).closest('button'); if (b) { form.set('region', b.textContent!); goTo('enquire'); setTimeout(() => $('name').focus({ preventScroll: true }), RM ? 0 : 1800); } });
 
 /* ---------- the outlet, in 3D ---------- */
 let shop: Pack | null = null, W = 0, H = 0, mx = 0, aside = 0, room: [number, number] = [0, 0]; const view = new OutletView(canvas), pr = Math.min(devicePixelRatio || 1, 1.75);
 const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { near.disconnect(); shop = new Pack(`/film/outlet${small && innerWidth < 560 ? '-m' : ''}.v2.bin`, 20); } }, { rootMargin: '250% 0px' }); near.observe(outlet);
-// nothing else is fetched until the first screen is up
-const begin = () => { if (!RM) film.begin(); }; if (document.readyState === 'complete') begin(); else addEventListener('load', begin);
 const NAMES: Record<Format, string> = { kiosk: 'Kiosk', takeaway: 'Take Away', dinein: 'Dine-in' };
 plan.querySelector('.formats')!.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-f]'); if (!b) return; const format = (view.format = b.dataset.f as Format); plan.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('planCta').textContent = `Enquire about ${NAMES[format]}`; form.set('format', NAMES[format]); });
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mx = e.clientX / innerWidth * 2 - 1; }, { passive: true });
